@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ project_name }}{% endblock %}
+{% block body %}
+<main class="auth-shell">
+	<section class="auth-card">
+		<div class="auth-brand">
+			<svg class="icon-md" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+			<span>/{{ url_id }}</span>
+		</div>
+		<h1 class="auth-title">{{ project_name }}</h1>
+
+		{% if error %}
+		<div class="alert-error" role="alert">{{ error }}</div>
+		{% endif %}
+
+		<form method="post" action="{{ url_for('project_auth_submit', url_id=url_id) }}" class="stack-md">
+			<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+			<input type="hidden" name="next" value="{{ next_path }}">
+
+			{% if access_mode in ['password', 'password_totp'] %}
+			<label class="field">
+				<span>Password</span>
+				<input type="password" name="password" required autocomplete="current-password" autofocus>
+			</label>
+			{% endif %}
+
+			{% if access_mode in ['password_totp', 'totp_only'] %}
+			<label class="field">
+				<span>TOTP</span>
+				<input type="text" name="totp_code" inputmode="numeric" maxlength="6" required autocomplete="one-time-code" placeholder="000000" {% if access_mode == 'totp_only' %}autofocus{% endif %}>
+			</label>
+			{% endif %}
+
+			<button type="submit" class="btn btn-primary btn-full">Continue</button>
+		</form>
+	</section>
+</main>
+{% endblock %}

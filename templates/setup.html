@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}SWeM — Setup{% endblock %}
+{% block body %}
+<main class="auth-shell">
+	<section class="auth-card {% if step == 2 %}auth-card-wide{% endif %}">
+		<div class="auth-brand">
+			<svg class="icon-md" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+			<span>SWeM</span>
+		</div>
+		<h1 class="auth-title">{% if step == 1 %}Vault setup{% else %}Two-factor setup{% endif %}</h1>
+
+		{% if error %}
+		<div class="alert-error" role="alert">{{ error }}</div>
+		{% endif %}
+
+		{% if step == 1 %}
+		<form method="post" action="{{ url_for('setup_page') }}" class="stack-md">
+			<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+			<input type="hidden" name="action" value="set_password">
+			<label class="field">
+				<span>Master password</span>
+				<input type="password" name="password" required minlength="12" autocomplete="new-password" autofocus placeholder="12+ chars (A-z, 0-9, symbol)">
+			</label>
+			<label class="field">
+				<span>Confirm password</span>
+				<input type="password" name="password_confirm" required minlength="12" autocomplete="new-password">
+			</label>
+			<button type="submit" class="btn btn-primary btn-full">Continue</button>
+		</form>
+		{% else %}
+		<div class="setup-grid">
+			<div class="setup-panel">
+				<div class="section-label">Authenticator</div>
+				<div class="qr-box">{{ qr_svg | safe }}</div>
+				<div class="secret-box">
+					<code id="setup-totp-secret">{{ totp_secret }}</code>
+					<button type="button" class="icon-btn" data-copy-text="{{ totp_secret }}" title="Copy" aria-label="Copy">
+						<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+					</button>
+				</div>
+			</div>
+			<div class="setup-panel">
+				<div class="section-label">Recovery codes</div>
+				<div class="recovery-grid" id="recovery-codes-list">
+					{% for code in recovery_codes %}
+					<code>{{ code }}</code>
+					{% endfor %}
+				</div>
+				<button type="button" class="btn btn-secondary btn-sm btn-full" data-copy-text="{{ recovery_codes | join('\n') }}">Copy all</button>
+			</div>
+		</div>
+
+		<form method="post" action="{{ url_for('setup_page') }}" class="stack-md">
+			<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+			<input type="hidden" name="action" value="verify_totp">
+			<label class="checkbox-row">
+				<input type="checkbox" name="saved_codes" required>
+				<span>Recovery codes saved</span>
+			</label>
+			<label class="field">
+				<span>TOTP code</span>
+				<input type="text" name="totp_code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code" autofocus placeholder="000000">
+			</label>
+			<button type="submit" class="btn btn-primary btn-full">Finish setup</button>
+		</form>
+
+		<form method="post" action="{{ url_for('setup_page') }}" class="mt-sm">
+			<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+			<input type="hidden" name="action" value="reset_setup">
+			<button type="submit" class="btn btn-ghost btn-sm btn-full">Back</button>
+		</form>
+		{% endif %}
+	</section>
+</main>
+{% endblock %}

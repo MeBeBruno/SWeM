@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "kdf": "scrypt",
+  "salt": "miehIV/KThP+lXc6ZDBZPHEIxUp0NT06KF9w72eyP8A=",
+  "wrapped_key": "t8uLk0tQr146BLVpqWL+jgGNb8+3RuMp5nrPVn2J5UvjAtDxUu2A2vnhEubfWdnFtTCUTNYclMSMnI6o"
+}

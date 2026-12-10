@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% block title %}SWeM{% endblock %}
+{% block body %}
+<div class="app-shell">
+	<aside class="sidebar">
+		<div class="sidebar-top">
+			<a href="{{ url_for('index_route') }}" class="nav-item active">
+				<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
+				<span>Home</span>
+			</a>
+		</div>
+
+		<nav class="sidebar-projects" aria-label="Projects">
+			{% for p in sidebar_projects %}
+			<a href="{{ url_for('project_page', project_id=p.id) }}" class="nav-item">
+				<svg class="icon-sm text-muted" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+				<span class="truncate">{{ p.name }}</span>
+			</a>
+			{% endfor %}
+		</nav>
+
+		<div class="sidebar-footer">
+			<form method="post" action="{{ url_for('logout_post') }}" class="inline-form">
+				<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+				<button type="submit" class="icon-btn" title="Sign out" aria-label="Sign out">
+					<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+				</button>
+			</form>
+			<form method="post" action="{{ url_for('logout_post') }}" class="inline-form">
+				<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+				<input type="hidden" name="lock_vault" value="1">
+				<button type="submit" class="icon-btn" title="Lock vault" aria-label="Lock vault">
+					<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+				</button>
+			</form>
+		</div>
+	</aside>
+
+	<main class="main-content" id="dashboard-root">
+		<header class="page-header">
+			<div class="tabs" role="tablist">
+				<button type="button" class="tab-btn active" data-dash-tab="projects" role="tab" aria-selected="true">Projects</button>
+				<button type="button" class="tab-btn" data-dash-tab="firewall" role="tab" aria-selected="false">Firewall</button>
+				<button type="button" class="tab-btn" data-dash-tab="errors" role="tab" aria-selected="false">Errors</button>
+			</div>
+			<button type="button" class="btn btn-primary" id="new-project-btn" title="New project">
+				<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+				<span>New</span>
+			</button>
+		</header>
+
+		<section id="dash-projects" class="tab-panel">
+			{% if projects %}
+			<div class="project-grid">
+				{% for p in projects %}
+				<article class="project-card" data-project-id="{{ p.id }}">
+					<div class="project-card-top">
+						<a href="{{ url_for('project_page', project_id=p.id) }}" class="project-card-title truncate">{{ p.name }}</a>
+						<span class="pill pill-{{ p.access_mode }}">
+							{% if p.access_mode == 'open' %}Open
+							{% elif p.access_mode == 'closed' %}Closed
+							{% elif p.access_mode == 'password' %}Password
+							{% elif p.access_mode == 'password_totp' %}PW + TOTP
+							{% else %}TOTP{% endif %}
+						</span>
+					</div>
+					<div class="project-card-slug">/{{ p.url_id }}/</div>
+					<div class="project-card-meta">
+						<span>{{ p.file_count }} files</span>
+						{% if p.git_url %}
+						<span class="pill pill-git">{{ 'Git live' if p.git_mode == 'live' else 'Git' }}</span>
+						{% endif %}
+					</div>
+					<div class="project-card-actions">
+						<a href="{{ url_for('project_page', project_id=p.id) }}" class="btn btn-secondary btn-sm">Open</a>
+						<a href="/{{ p.url_id }}/" target="_blank" rel="noopener" class="icon-btn" title="Open live" aria-label="Open live">
+							<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+						</a>
+						<button type="button" class="icon-btn" title="Settings" aria-label="Settings" data-edit-project='{{ p | tojson }}'>
+							<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+						</button>
+						<button type="button" class="icon-btn icon-btn-danger" title="Delete" aria-label="Delete" data-delete-project-id="{{ p.id }}" data-delete-project-name="{{ p.name }}">
+							<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+						</button>
+					</div>
+				</article>
+				{% endfor %}
+			</div>
+			{% else %}
+			<div class="empty-state">
+				<svg class="icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+				<button type="button" class="btn btn-primary" data-trigger-new-project>New project</button>
+			</div>
+			{% endif %}
+		</section>
+
+		<section id="dash-firewall" class="tab-panel" hidden>
+			<form id="firewall-form" class="toolbar">
+				<div class="toolbar-group">
+					<input type="text" id="fw-pattern" class="input-sm" required placeholder="IP, CIDR or wildcard (e.g. 10.0.0.*)">
+					<select id="fw-duration" class="input-sm">
+						<option value="15">15 min</option>
+						<option value="60">1 hour</option>
+						<option value="1440">24 hours</option>
+						<option value="custom">Custom (min)</option>
+						<option value="indefinite">Indefinite</option>
+					</select>
+					<input type="number" id="fw-custom-min" class="input-xs" min="1" placeholder="Min" hidden>
+					<input type="text" id="fw-reason" class="input-sm" placeholder="Reason">
+					<button type="submit" class="btn btn-primary btn-sm">Block</button>
+				</div>
+			</form>
+
+			<div class="table-wrap">
+				<table class="data-table mono-table">
+					<thead>
+						<tr>
+							<th>Pattern</th>
+							<th>Type</th>
+							<th>Expires</th>
+							<th>Reason</th>
+							<th class="col-actions"></th>
+						</tr>
+					</thead>
+					<tbody id="fw-tbody"></tbody>
+				</table>
+				<div id="fw-empty" class="empty-state-compact" hidden>No blocked IPs.</div>
+			</div>
+		</section>
+
+		<section id="dash-errors" class="tab-panel" hidden>
+			<div class="toolbar">
+				<div class="toolbar-group">
+					{% for code in error_codes %}
+					<button type="button" class="btn btn-ghost btn-sm {% if code == '404' %}active-filter{% endif %}" data-error-code="{{ code }}">{{ code }}</button>
+					{% endfor %}
+				</div>
+				<div class="toolbar-group">
+					<span class="meta-text mono">{% raw %}{{status}} {{message}} {{path}} {{project}} {{ip}} {{timestamp}}{% endraw %}</span>
+					<button type="button" class="btn btn-primary btn-sm" id="btn-save-error-page">Save</button>
+				</div>
+			</div>
+			<textarea id="error-page-editor" class="error-editor" spellcheck="false" placeholder="Custom HTML (leave empty for default)"></textarea>
+		</section>
+	</main>
+</div>
+
+<dialog id="project-modal" class="modal">
+	<form id="project-form" class="modal-body stack-md">
+		<div class="modal-header">
+			<h2 id="project-modal-title">New project</h2>
+			<button type="button" class="icon-btn" data-close-modal="project-modal" aria-label="Close">
+				<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+			</button>
+		</div>
+		<input type="hidden" id="pm-id" value="">
+		<label class="field">
+			<span>Name</span>
+			<input type="text" id="pm-name" required placeholder="Portfolio">
+		</label>
+		<label class="field">
+			<span>URL</span>
+			<div class="input-prefix">
+				<span>/</span>
+				<input type="text" id="pm-slug" required pattern="[a-z0-9][a-z0-9_-]{0,62}" placeholder="portfolio">
+			</div>
+		</label>
+		<label class="field">
+			<span>Access</span>
+			<select id="pm-access">
+				<option value="closed">Closed</option>
+				<option value="open">Open</option>
+				<option value="password">Password</option>
+				<option value="password_totp">Password + TOTP</option>
+				<option value="totp_only">TOTP only</option>
+			</select>
+		</label>
+		<label class="field" id="pm-password-wrap" hidden>
+			<span id="pm-password-label">Password</span>
+			<input type="password" id="pm-password" autocomplete="new-password" placeholder="4+ chars">
+		</label>
+		<div id="pm-totp-box" class="totp-inline-box" hidden>
+			<div class="row-between">
+				<span class="section-label">TOTP</span>
+				<button type="button" class="btn btn-ghost btn-sm" id="pm-regen-totp-btn">Regenerate</button>
+			</div>
+			<div id="pm-qr-container" class="qr-box qr-box-sm"></div>
+			<div class="secret-box">
+				<code id="pm-totp-secret"></code>
+				<button type="button" class="icon-btn" id="pm-copy-totp-btn" title="Copy" aria-label="Copy">
+					<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+				</button>
+			</div>
+		</div>
+		<label class="field">
+			<span>Git URL (optional)</span>
+			<input type="text" id="pm-git-url" placeholder="https://github.com/user/repo.git">
+		</label>
+		<div class="row-gap">
+			<label class="field" style="flex:1">
+				<span>Branch</span>
+				<input type="text" id="pm-git-branch" placeholder="main">
+			</label>
+			<label class="field" style="flex:1">
+				<span>Sync</span>
+				<select id="pm-git-mode">
+					<option value="none">None</option>
+					<option value="once">One-time</option>
+					<option value="live">Live</option>
+				</select>
+			</label>
+		</div>
+		<div class="modal-footer">
+			<button type="button" class="btn btn-secondary" data-close-modal="project-modal">Cancel</button>
+			<button type="submit" class="btn btn-primary">Save</button>
+		</div>
+	</form>
+</dialog>
+{% endblock %}

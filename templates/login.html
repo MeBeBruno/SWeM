@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}SWeM{% endblock %}
+{% block body %}
+<main class="auth-shell">
+	<section class="auth-card">
+		<div class="auth-brand">
+			<svg class="icon-md" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+			<span>SWeM</span>
+		</div>
+		<h1 class="auth-title">Sign in</h1>
+
+		{% if error %}
+		<div class="alert-error" role="alert">{{ error }}</div>
+		{% endif %}
+
+		<form method="post" action="{{ url_for('login_post') }}" class="stack-md" id="login-form">
+			<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+			<input type="hidden" name="use_recovery" id="use-recovery-input" value="{{ '1' if use_recovery else '0' }}">
+
+			<label class="field">
+				<span>Password</span>
+				<input type="password" name="password" required autocomplete="current-password" autofocus>
+			</label>
+
+			<label class="field" id="totp-field" {% if use_recovery %}hidden{% endif %}>
+				<span>TOTP</span>
+				<input type="text" name="totp_code" id="totp-code-input" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000" {% if not use_recovery %}required{% endif %}>
+			</label>
+
+			<label class="field" id="recovery-field" {% if not use_recovery %}hidden{% endif %}>
+				<span>Recovery code</span>
+				<input type="text" name="recovery_code" id="recovery-code-input" autocomplete="off" placeholder="XXXX-XXXX-XXXX" {% if use_recovery %}required{% endif %}>
+			</label>
+
+			<button type="submit" class="btn btn-primary btn-full">Unlock</button>
+		</form>
+
+		<button type="button" class="btn btn-ghost btn-sm btn-full mt-sm" id="toggle-recovery-btn">
+			{% if use_recovery %}Use TOTP{% else %}Use recovery code{% endif %}
+		</button>
+	</section>
+</main>
+{% endblock %}
